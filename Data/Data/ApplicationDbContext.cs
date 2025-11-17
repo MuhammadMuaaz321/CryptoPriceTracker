@@ -1,7 +1,7 @@
+using Data.Models;
 using Microsoft.EntityFrameworkCore;
-using CryptoPriceTracker.Api.Models;
 
-namespace CryptoPriceTracker.Api.Data
+namespace Data.Data
 {
     public class ApplicationDbContext : DbContext
     {
@@ -13,10 +13,10 @@ namespace CryptoPriceTracker.Api.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            modelBuilder.Entity<CryptoAsset>().HasData(
-                new CryptoAsset { Id = 1, Name = "Bitcoin", Symbol = "BTC", ExternalId = "bitcoin" },
-                new CryptoAsset { Id = 2, Name = "Ethereum", Symbol = "ETH", ExternalId = "ethereum" }
-            );
+            //modelBuilder.Entity<CryptoAsset>().HasData(
+            //    new CryptoAsset { Id = 1, Name = "Bitcoin", Symbol = "BTC", ExternalId = "bitcoin", IconUrl = "" },
+            //    new CryptoAsset { Id = 2, Name = "Ethereum", Symbol = "ETH", ExternalId = "ethereum", IconUrl = "" }
+            //);
         }
     }
 }

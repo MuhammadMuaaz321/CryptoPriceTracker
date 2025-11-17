@@ -2,17 +2,200 @@
     ViewData["Title"] = "Crypto Price Tracker";
 }
 
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f4f6f9;
+        margin: 20px;
+    }
+
+    h1 {
+        text-align: center;
+        margin-bottom: 20px;
+    }
+
+    #updateBtn {
+        display: block;
+        margin: 0 auto;
+        padding: 10px 20px;
+        background: #007bff;
+        border: none;
+        color: white;
+        font-size: 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+        #updateBtn:hover {
+            background: #0056b3;
+        }
+
+    #statusMessage {
+        text-align: center;
+        margin-top: 15px;
+        font-weight: bold;
+        font-size: 16px;
+    }
+
+    table {
+        width: 90%;
+        margin: 20px auto;
+        border-collapse: collapse;
+        background: white;
+        box-shadow: rgba(0,0,0,0.1) 0 2px 8px;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    th {
+        background: #343a40;
+        color: white;
+        padding: 12px;
+        text-align: center;
+        font-size: 14px;
+    }
+
+    td {
+        padding: 12px;
+        text-align: center;
+        border-bottom: 1px solid #ddd;
+        font-size: 14px;
+    }
+
+    tr:hover {
+        background: #f1f3f5;
+    }
+
+    img {
+        border-radius: 50%;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    .trend-up {
+        color: green;
+        font-weight: bold;
+    }
+
+    .trend-down {
+        color: red;
+        font-weight: bold;
+    }
+
+    .trend-neutral {
+        color: gray;
+        font-weight: bold;
+    }
+</style>
+
 <h1>Crypto Price Tracker</h1>
 
-<button id="updateBtn">Update Prices</button>
+<button id="updateBtn">🔄 Update Prices</button>
 <div id="statusMessage"></div>
 
+<table id="cryptoTable">
+    <thead>
+        <tr>
+            <th>Icon</th>
+            <th>Name</th>
+            <th>Symbol</th>
+            <th>Price (USD)</th>
+            <th>Last Updated</th>
+            <th>Trend</th>
+            <th>% Change</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
 <script>
-    document.getElementById("updateBtn").addEventListener("click", async () => {
-        const response = await fetch("/api/crypto/update-prices", {
-            method: "POST"
-        });
-        const message = response.ok ? "✅ Prices updated!" : "❌ Failed to update.";
-        document.getElementById("statusMessage").innerText = message;
-    });
+    const PriceTrend = {
+        Up: 0,
+        Down: 1,
+        Unchanged: 2,
+        Unknown: 3
+    };
+    async function fetchLatestPrices() {
+        const status = document.getElementById("statusMessage");
+        status.innerText = "Fetching updated prices...";
+
+        try {
+            const response = await fetch("/api/crypto/latest-prices");
+            const data = await response.json();
+            console.log(data);
+            if (!response.ok || !data.isSuccess) {
+                status.innerText = `❌ ${data?.message || "Failed to fetch updated prices."}`;
+                return;
+            }
+
+            const tbody = document.querySelector("#cryptoTable tbody");
+            tbody.innerHTML = "";
+
+            data.data.forEach(asset => {
+                const tr = document.createElement("tr");
+
+                // Trend class mapping
+                let trendClass = "trend-neutral";
+                let trendSymbol = "➖";
+
+                switch (asset.trend) {
+                    case PriceTrend.Up:
+                        trendSymbol = "🔼";
+                        trendClass = "trend-up";
+                        break;
+                    case PriceTrend.Down:
+                        trendSymbol = "🔽";
+                        trendClass = "trend-down";
+                        break;
+                    case PriceTrend.Unchanged:
+                        trendSymbol = "➖";
+                        trendClass = "trend-neutral";
+                        break;
+                    default:
+                        trendSymbol = "❔";
+                        trendClass = "trend-neutral";
+                        break;
+                }
+
+                // Percentage class
+                let pctClass = asset.percentageChange > 0 ? "trend-up" :
+                    asset.percentageChange < 0 ? "trend-down" :
+                        "trend-neutral";
+
+                // Icon column
+                const iconTd = document.createElement("td");
+                if (asset.iconUrl) {
+                    const img = document.createElement("img");
+                    img.src = asset.iconUrl;
+                    img.width = 32;
+                    img.height = 32;
+                    iconTd.appendChild(img);
+                }
+                tr.appendChild(iconTd);
+
+                // Other columns
+                tr.innerHTML += `
+                    <td>${asset.name}</td>
+                    <td>${asset.symbol.toUpperCase()}</td>
+                    <td>${asset.currentPrice.toLocaleString("en-US", { style: "currency", currency: "USD" })}</td>
+                    <td>${new Date(asset.lastUpdated).toLocaleString()}</td>
+                    <td class="${trendClass}">${trendSymbol}</td>
+                    <td class="${pctClass}">${asset.percentageChange?.toFixed(2) ?? "0"}%</td>
+                `;
+
+                tbody.appendChild(tr);
+            });
+
+            status.innerText = "✅ " + data.message;
+        } catch (error) {
+            console.error(error);
+            status.innerText = "❌ Error fetching data.";
+        }
+    }
+
+    document.getElementById("updateBtn").addEventListener("click", fetchLatestPrices);
+
+    // Initial load
+    fetchLatestPrices();
 </script>
+

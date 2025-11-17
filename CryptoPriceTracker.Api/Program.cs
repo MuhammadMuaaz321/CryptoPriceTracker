@@ -1,9 +1,18 @@
+using Data.Data;
+using Microsoft.EntityFrameworkCore;
+using Repository.Implementation;
+using Repository.Interface;
+using Services.Implementation;
+using Services.Interface;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews().AddNewtonsoftJson();
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite("Data Source=crypto.db"));
-builder.Services.AddScoped<CryptoPriceService>();
+builder.Services.AddScoped<ICryptoPriceService, CryptoPriceService>();
+builder.Services.AddScoped<ICoinGeckoService, CoinGeckoService>();
+builder.Services.AddScoped<ICryptoPriceRepository, CryptoPriceRepository>();
 builder.Services.AddHttpClient();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
