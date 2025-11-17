@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using CryptoPriceTracker.Api.Services;
-using CryptoPriceTracker.Api.Data;
+using Services.Interface;
 
 namespace CryptoPriceTracker.Api.Controllers
 {
@@ -8,10 +7,10 @@ namespace CryptoPriceTracker.Api.Controllers
     [Route("api/crypto")]
     public class CryptoController : ControllerBase
     {
-        private readonly CryptoPriceService _service;
+        private readonly ICryptoPriceService _service;
 
         // Constructor with dependency injection of the service
-        public CryptoController(CryptoPriceService service)
+        public CryptoController(ICryptoPriceService service)
         {
             _service = service;
         }
@@ -25,10 +24,13 @@ namespace CryptoPriceTracker.Api.Controllers
         [HttpPost("update-prices")]
         public async Task<IActionResult> UpdatePrices()
         {
-            // Uncomment and call the service here
-            // await _service.UpdatePricesAsync();
 
-            return Ok("Prices updated."); // Optional: Replace with a real result message
+            var response = await _service.UpdatePricesAsync();
+
+            if (response.IsSuccess)
+                return Ok(response);
+
+            return BadRequest(response);
         }
 
         /// <summary>
@@ -36,22 +38,16 @@ namespace CryptoPriceTracker.Api.Controllers
         /// This will allow the frontend to display the most recent data saved in the database.
         /// </summary>
         /// <returns>A list of assets and their latest recorded price</returns>
-        // [HttpGet("latest-prices")]
-        // public async Task<IActionResult> GetLatestPrices([FromServices] ApplicationDbContext db)
-        // {
-        //     // Sample logic (you can customize this query as needed):
-        //     var latest = await db.CryptoAssets
-        //         .Select(asset => new {
-        //             asset.Name,
-        //             asset.Symbol,
-        //             asset.ExternalId,
-        //             Price = asset.PriceHistory
-        //                 .OrderByDescending(p => p.Date)
-        //                 .FirstOrDefault().Price
-        //         })
-        //         .ToListAsync();
+        [HttpGet("latest-prices")]
+        public async Task<IActionResult> GetLatestPrices()
+        {
+            var response = await _service.GetUpdatedPricesAsync();
 
-        //     return Ok(latest);
-        // }
+            if (response.IsSuccess)
+                return Ok(response);
+
+            // Return 400 with proper message if something went wrong
+            return BadRequest(response);
+        }
     }
 }
